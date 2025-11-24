@@ -5,16 +5,13 @@
   Date: 2025-10-11
 */
 
-$(document).ready(function(){
-
+$(document).ready(function () {
   const thead = document.getElementById("thead");
   const tbody = document.getElementById("tbody");
   const minCol = $("#minColumn");
   const maxCol = $("#maxColumn");
   const minRow = $("#minRow");
   const maxRow = $("#maxRow");
-  const form = document.querySelector("form");
-  const errorMsg = $("#errorMsg");
 
 
   // Renders the multiplication table into the DOM.
@@ -57,78 +54,93 @@ $(document).ready(function(){
   }
 
   // Validate form inputs and show an inline error message if invalid.
-  // Returns true when there is an error (so the caller can abort rendering).
-  function errorCheck() {
-    const error = "Error: ";
-
-    // Convert input values to numbers for robust comparisons
-    const minRowVal = Number(minRow.val().trim());
-    const minColVal = Number(minCol.val().trim());
-    const maxColVal = Number(maxCol.val().trim());
-    const maxRowVal = Number(maxRow.val().trim());
-
-    // Check for empty or non-numeric inputs
-    if (
-      isNaN(minColVal) ||
-      !minColVal ||
-      isNaN(maxColVal) ||
-      !maxColVal ||
-      isNaN(minRowVal) ||
-      !minRowVal ||
-      !maxRowVal ||
-      isNaN(maxRowVal)
-    ) {
-      const errorMsg = $("#errorMsg");
-      errorMsg.text(
-        error +
-        "One of the feilds were left empty. Ensure all feilds have a valid value between -50 and 50")
-      return true;
-    } else if (minColVal < -50 || minRow < -50) {
-      // Ensure minimums are not less than allowed lower bound
-      errorMsg.removeClass("d-none");
-      errorMsg.text(
-        error +
-        "One of the minimum feilds has a number less than -50. Ensure all feilds have a valid value between -50 and 50"
-      )
-        return true;
-    } else if (maxColVal > 50 || maxRowVal > 50) {
-      // Ensure maximums are not greater than allowed upper bound
-      errorMsg.removeClass("d-none");
-      errorMsg.text(
-        error +
-        "One of the maximum feilds has a number less than -50. Ensure all feilds have a valid value between -50 and 50"
-      )
-      return true;
-    } else if (maxColVal < minColVal || maxRowVal < minRowVal) {
-      // Logical consistency: each max should be >= its min
-      errorMsg.removeClass("d-none");
-      errorMsg.text(
-        error +
-        "One of of minumum values have a greater value than its max. Ensure all feilds have a valid value between -50 and 50 that isn't greater than its max"
-      )
-      return true;
-    } else {
-      // No errors found: hide the error message
-      errorMsg.addClass("d-none").text("");
-      return false;
-    }
-  }
-
-  // Wire up the form submit handler. Prevent default form submission and
-  // render the table when inputs are valid.
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const err = errorCheck();
-    if (!err) {
-      // Convert values to numbers before rendering
+  // Use jQuery Validation plugin to validate inputs and handle submit.
+  // Add custom method to check that max >= min for pairs of fields
+  $.validator.addMethod(
+    "gteField",
+    function (value, element, param) {
+      // If either value is empty or not a number, let other validators handle it
+      if (value === undefined || value === null || value === "") return false;
+      const current = Number(value);
+      const other = Number($(param).val());
+      if (isNaN(current) || isNaN(other)) return false;
+      return current >= other;
+    },
+    "This value must be greater than or equal to the related minimum value."
+  );
+  // Jquery validate function that validates the forms input
+  $("#tableForm").validate({
+    rules: {
+      minColumn: { required: true, number: true, min: -50, max: 50 },
+      maxColumn: {
+        required: true,
+        number: true,
+        min: -50,
+        max: 50,
+        gteField: "#minColumn",
+      },
+      minRow: { required: true, number: true, min: -50, max: 50 },
+      maxRow: {
+        required: true,
+        number: true,
+        min: -50,
+        max: 50,
+        gteField: "#minRow",
+      },
+    },
+    messages: {
+      minColumn: {
+        required: "Please enter a minimum column value.",
+        number: "Please enter a valid number.",
+        min: "Minimum allowed is -50.",
+        max: "Maximum allowed is 50.",
+      },
+      maxColumn: {
+        required: "Please enter a maximum column value.",
+        number: "Please enter a valid number.",
+        min: "Minimum allowed is -50.",
+        max: "Maximum allowed is 50.",
+        gteField:
+          "Maximum column must be greater than or equal to Minimum column.",
+      },
+      minRow: {
+        required: "Please enter a minimum row value.",
+        number: "Please enter a valid number.",
+        min: "Minimum allowed is -50.",
+        max: "Maximum allowed is 50.",
+      },
+      maxRow: {
+        required: "Please enter a maximum row value.",
+        number: "Please enter a valid number.",
+        min: "Minimum allowed is -50.",
+        max: "Maximum allowed is 50.",
+        gteField: "Maximum row must be greater than or equal to Minimum row.",
+      },
+    },
+    errorClass: "is-invalid",
+    validClass: "is-valid",
+    errorPlacement: function (error, element) {
+      // Place the error message right after the input (Bootstrap-friendly)
+      error.addClass("invalid-feedback");
+      if (element.next(".invalid-feedback").length === 0) {
+        element.after(error);
+      }
+    },
+    highlight: function (element) {
+      $(element).addClass("is-invalid").removeClass("is-valid");
+    },
+    unhighlight: function (element) {
+      $(element).removeClass("is-invalid").addClass("is-valid");
+      // remove any inline alert error message if present
+      $("#errorMsg").addClass("d-none").text("");
+    },
+    submitHandler: function (formElement) {
+      // Values are valid — render table
       const a = Number(minCol.val().trim());
       const b = Number(maxCol.val().trim());
       const c = Number(minRow.val().trim());
       const d = Number(maxRow.val().trim());
       renderTable(a, c, b, d);
-    }
+    },
   });
 });
-
-
-
